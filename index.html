@@ -69,6 +69,23 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.hl{background:color-mix(in srgb,
 .hours{width:100%;font-size:13px;border:0}.hours td{padding:3px 0;border:0}.hours tr.today td{font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.acts a{color:inherit}.acts a,.acts button{flex:1 1 140px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--accent)}
+
+.full{padding:0 max(16px,4vw) 30px}
+.full details{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.full summary{cursor:pointer;padding:14px 16px;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.full summary::-webkit-details-marker{display:none}
+.full summary::after{content:"Show ▾";font-weight:500;font-size:13px;color:var(--muted)}
+.full details[open] summary::after{content:"Hide ▴"}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 10px;font-size:13px;color:var(--muted)}
+.fwrap{overflow:auto;max-height:75vh;border-top:1px solid var(--line)}
+.fwrap table{display:table!important;overflow:visible;border-radius:0;font-size:13px;min-width:1900px}
+.fwrap th{top:0;z-index:2;background:var(--card)}
+.fwrap th.on::after{content:attr(data-dir);margin-left:3px}
+.fwrap td{vertical-align:top}
+.fwrap td.wrap{min-width:240px;max-width:340px;white-space:normal}
+.fwrap .stick0{position:sticky;left:0;width:44px;min-width:44px;background:var(--card);z-index:1}
+.fwrap .stick{position:sticky;left:44px;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line);min-width:170px}
+.fwrap th.stick,.fwrap th.stick0{z-index:3}
 footer{padding:20px max(16px,4vw) calc(40px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 footer a{color:inherit}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);padding:6px max(16px,4vw)}
@@ -128,6 +145,16 @@ footer a{color:inherit}
  </section>
 </main>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="dName"></aside>
+<section class="full" id="full">
+ <details id="fullD">
+  <summary>Full table: every place, every column</summary>
+  <div class="fbar">
+   <label><input type="checkbox" id="fApply" checked> Apply the filters above</label>
+   <span id="fCount"></span><span>· Tap a column heading to sort · Tap a row for details · Swipe sideways on a phone</span>
+  </div>
+  <div class="fwrap"><table><thead><tr id="fHead"></tr></thead><tbody id="fBody"></tbody></table></div>
+ </details>
+</section>
 <footer>
  <p><b>How the score works.</b> Crowd score: Google rating adjusted for review count (a Bayesian average, prior 4.2 over 500 reviews), mapped so 3.8 scores 0 and 4.8 scores 10. Critic bonus: up to +1 for Michelin stars, Bib Gourmand, Time Out, The Infatuation, Harden's, Good Food Guide and SquareMeal recognition. Google ratings and review counts as of 3 Dec 2026; "What diners say" is a summary of public reviews, not quotes.</p>
  <p>Zones are TfL fare zones of the nearest station. ⚠ marks a saved place that some guides list as closed. Your visited and wishlist ticks are stored on this device only.</p>
@@ -237,11 +264,35 @@ function render(){
   <div class="meta">${tag(p)} Google ${p.rating.toFixed(1)} (${p.reviews.toLocaleString()}) · ${statusText(p)}</div></div>
   <div style="text-align:right"><div class="score" style="font-size:20px">${p.score.toFixed(1)}</div>${mineBtns(p)}</div></div>`).join('');
  document.getElementById('empty').hidden=list.length>0;
+ lastList=list;renderFull(list);
  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.w,'wish')});
  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.b,'been')});
  document.querySelectorAll('tr[data-id],.card[data-id]').forEach(r=>{const id=+r.dataset.id;r.onclick=()=>openSheet(id,true);
   r.onkeydown=e=>{if(e.key==='Enter')openSheet(id,true)};r.onmouseenter=()=>{const m=markers[id];if(m&&m._icon)m.openTooltip()};r.onmouseleave=()=>{const m=markers[id];if(m)m.closeTooltip()}});
 }
+
+
+/* full table */
+const FC=[['rank','#','num stick0'],['name','Restaurant','stick'],['src','Source'],['score','Score','num'],['cat','Category'],['catRank','Rank in tier','num'],['tier','Cost'],['area','Area'],['zone','Zone'],['cuisine','Cuisine'],
+ ['rating','Google rating','num'],['reviews','Google reviews','num'],['adj','Adjusted rating','num'],['critic','Critic pts','num'],['note','Critic recognition','wrap'],['says','What diners say','wrap'],['watch','Watch-outs','wrap'],['addr','Address','wrap'],['today',"Today's hours"]];
+let fSort={k:'rank',d:1};
+const fVal=(p,k)=>k==='today'?(p.hours?(p.hours[nowLondon().d]||'Closed'):'Not listed'):p[k];
+function renderFull(filtered){
+ if(!document.getElementById('fullD').open)return;
+ const base=document.getElementById('fApply').checked?filtered:P;
+ const rows=base.slice().sort((a,b)=>{const x=fVal(a,fSort.k),y=fVal(b,fSort.k);return (typeof x==='number'?x-y:String(x).localeCompare(String(y)))*fSort.d||a.rank-b.rank});
+ document.getElementById('fCount').textContent=`${rows.length} of ${P.length} places`;
+ document.getElementById('fHead').innerHTML=FC.map(([k,l,c])=>`<th class="${c||''} ${fSort.k===k?'on':''}" data-k="${k}" data-dir="${fSort.d>0?'▲':'▼'}" tabindex="0">${esc(l)}</th>`).join('');
+ document.getElementById('fBody').innerHTML=rows.map(p=>`<tr data-fid="${p.id}">${FC.map(([k,,c])=>{let v=fVal(p,k);
+  if(k==='score')v=p.score.toFixed(1);else if(k==='reviews')v=p.reviews.toLocaleString();else if(k==='rating')v=p.rating.toFixed(1);else if(k==='adj')v=p.adj.toFixed(2);
+  else if(k==='today')v=String(v).replace(/,/g,', ').replace(/-/g,'–');else if(k==='src')v=p.src==='Saved'?'★ Saved':'New pick';else if(k==='name')v=(p.flag?'⚠ ':'')+p.name;
+  return `<td class="${c||''}">${esc(v)}</td>`}).join('')}</tr>`).join('');
+ document.querySelectorAll('#fHead th').forEach(th=>{const go=()=>{const k=th.dataset.k;fSort=fSort.k===k?{k,d:-fSort.d}:{k,d:['score','rating','reviews','adj','critic'].includes(k)?-1:1};renderFull(lastList)};th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter')go()}});
+ document.querySelectorAll('#fBody tr').forEach(r=>r.onclick=()=>openSheet(+r.dataset.fid,true));
+}
+let lastList=P;
+document.getElementById('fullD').addEventListener('toggle',()=>renderFull(lastList));
+document.getElementById('fApply').onchange=()=>renderFull(lastList);
 
 /* detail */
 const sheet=document.getElementById('sheet');let cur=null;
