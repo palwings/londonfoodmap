@@ -152,15 +152,16 @@ footer a,.lhead a{display:inline-block;padding:12px 0;margin:-12px 0}
 .full details[open] summary::after{content:"Hide ▴"}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 10px;font-size:0.8125rem;color:var(--muted)}
 .fwrap{overflow:auto;max-height:75vh;border-top:1px solid var(--line)}
-.fwrap table{display:table!important;overflow:visible;border-radius:0;font-size:0.8125rem;min-width:1900px}
+.fwrap table{display:table!important;overflow:visible;border-radius:0;font-size:0.8125rem;width:max-content;min-width:100%}
+.fwrap th,.fwrap td{white-space:nowrap;padding:8px 9px}
 .fwrap th{top:0;z-index:2;background:var(--card)}
 .fwrap th.on::after{content:attr(data-dir);margin-left:3px}
 .listbox th.on{color:var(--ink)}.listbox th.on::after{content:attr(data-dir);margin-left:3px;font-size:.7em}
 .listbox th:focus-visible{outline:2px solid var(--fine);outline-offset:-2px}
 .fwrap td{vertical-align:top}
-.fwrap td.wrap{min-width:240px;max-width:340px;white-space:normal}
-.fwrap .stick0{position:sticky;left:0;width:44px;min-width:44px;background:var(--card);z-index:1}
-.fwrap .stick{position:sticky;left:44px;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line);min-width:170px}
+.fwrap td.wrap{width:360px;min-width:300px;max-width:400px;white-space:normal}
+.fwrap .stick0{position:sticky;left:0;width:44px;min-width:44px;max-width:44px;background:var(--card);z-index:1}
+.fwrap .stick{position:sticky;left:44px;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line);white-space:normal;overflow-wrap:anywhere;width:min(9em,32vw);min-width:min(9em,32vw);max-width:min(9em,32vw)}
 .fwrap th.stick,.fwrap th.stick0{z-index:3}
 footer{padding:20px max(16px,4vw) calc(40px + env(safe-area-inset-bottom));color:var(--muted);font-size:0.8125rem;border-top:1px solid var(--line)}
 footer a{color:inherit}
