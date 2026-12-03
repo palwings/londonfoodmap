@@ -1,13 +1,13 @@
 /* Peter's London Food Map: offline support.
    Page, data, map program and font are kept so the list works with no signal.
    Map tiles you have viewed are kept too (up to MAX_TILES, oldest dropped first). */
-const VERSION = 'b60b8930da';
+const VERSION = 'c6e75d3a0c';
 const CORE = 'lfm-core-' + VERSION;
 const TILES = 'lfm-tiles-v1';
 const MAX_TILES = 400;
 const CORE_FILES = ['./', 'index.html', 'lib/leaflet.css', 'lib/MarkerCluster.css', 'lib/leaflet.js',
-  'lib/leaflet.markercluster.js', 'fonts/inter-latin-wght-normal.woff2', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+  'lib/leaflet.markercluster.js', 'fonts/inter-latin-wght-normal.woff2',
+  'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CORE).then(c => c.addAll(CORE_FILES)).then(() => self.skipWaiting()));
