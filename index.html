@@ -155,6 +155,8 @@ footer a,.lhead a{display:inline-block;padding:12px 0;margin:-12px 0}
 .fwrap table{display:table!important;overflow:visible;border-radius:0;font-size:0.8125rem;min-width:1900px}
 .fwrap th{top:0;z-index:2;background:var(--card)}
 .fwrap th.on::after{content:attr(data-dir);margin-left:3px}
+.listbox th.on{color:var(--ink)}.listbox th.on::after{content:attr(data-dir);margin-left:3px;font-size:.7em}
+.listbox th:focus-visible{outline:2px solid var(--fine);outline-offset:-2px}
 .fwrap td{vertical-align:top}
 .fwrap td.wrap{min-width:240px;max-width:340px;white-space:normal}
 .fwrap .stick0{position:sticky;left:0;width:44px;min-width:44px;background:var(--card);z-index:1}
@@ -245,7 +247,7 @@ footer a{color:inherit}
  <div class="lhead"><span><b id="lcount"></b> places · scroll the box for more</span><a href="#full" id="toFull" style="color:inherit">See full table ↓</a></div>
  <div class="listbox" id="listbox">
   <table><thead><tr>
-   <th class="num" data-s="score">#</th><th data-s="name">Restaurant</th><th>Source</th><th class="num" data-s="score">Score</th><th>Tier</th><th>Cost</th><th>Area</th><th>Zone</th><th class="num" data-s="rating">Google</th><th class="num" data-s="critic">Critic</th><th>Today</th><th>Mine</th>
+   <th class="num" data-s="rank">#</th><th data-s="name">Restaurant</th><th data-s="src">Source</th><th class="num" data-s="score">Score</th><th data-s="cat">Tier</th><th data-s="cost">Cost</th><th data-s="area">Area</th><th data-s="zone">Zone</th><th class="num" data-s="rating">Google</th><th class="num" data-s="critic">Critic</th><th data-s="today">Today</th><th data-s="mine">Mine</th>
   </tr></thead><tbody id="tb"></tbody></table>
   <div class="cards" id="cards"></div>
   <div class="empty" id="empty" hidden>No places match. Clear a filter or two.</div>
@@ -303,7 +305,7 @@ function statusText(p){const s=status(p);if(!s.known)return'<span class="shut">H
  return s.open?`<span class="open">Open</span> <span class="shut">until ${hm(s.until)}</span>`:`<span class="shut">Closed${s.next!=null?' · opens '+hm(s.next):''}</span>`}
 
 /* filters */
-const F={src:'all',tiers:new Set(),zones:new Set(),costs:new Set(),cgs:new Set(),open:false,min:0,my:'all',hideFlag:false,q:'',area:'',sort:'score'};
+const F={src:'all',tiers:new Set(),zones:new Set(),costs:new Set(),cgs:new Set(),open:false,min:0,my:'all',hideFlag:false,q:'',area:'',sort:'score',rev:false};
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 P.forEach(p=>p._s=norm([p.name,p.cuisine,p.cg,p.area,p.zone,p.cat,p.note].join(' ')));
 const chips=document.getElementById('chips');
@@ -331,8 +333,10 @@ function pass(p,skip){
  return true}
 const SORTS=[['score','Score'],['rating','Google rating'],['reviews','Most reviewed'],['critic','Critic points'],['name','Name A–Z'],['dist','Distance (near me)']];
 function sortPill(){const b=document.createElement('button');b.type='button';b.className='pill srt';b.dataset.g='sort';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded',openG==='sort');
- b.innerHTML='Sort: '+esc(SORTS.find(s=>s[0]===F.sort)[1])+'<span class="car" aria-hidden="true">▾</span>';b.onclick=e=>{e.stopPropagation();openG==='sort'?closePop():openPop('sort',b)};return b}
-function setSort(v){if(v==='dist'&&!me){locate(true);return}F.sort=v;buildChips();render()}
+ b.innerHTML='Sort: '+esc(SLBL[F.sort])+(F.rev?' (reversed)':'')+'<span class="car" aria-hidden="true">▾</span>';b.onclick=e=>{e.stopPropagation();openG==='sort'?closePop():openPop('sort',b)};return b}
+const SLBL={rank:'Rank',score:'Score',rating:'Google rating',reviews:'Most reviewed',critic:'Critic points',name:'Name A–Z',dist:'Distance (near me)',src:'Source',cat:'Tier',cost:'Cost',area:'Area',zone:'Zone',today:'Open now',mine:'Mine'};
+/* tap a heading: first tap uses its natural order (best/A–Z first), tapping again reverses */
+function setSort(v,toggle){if(v==='dist'&&!me){locate(true);return}F.rev=toggle&&F.sort===v?!F.rev:false;F.sort=v;buildChips();render()}
 function buildChips(){chips.innerHTML='';
  GROUPS.forEach(g=>{const b=document.createElement('button');b.type='button';b.className='pill';b.dataset.g=g.k;
   b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded',openG===g.k);b.classList.toggle('act',isOn(g));
@@ -345,8 +349,9 @@ function clearAll(){F.src='all';F.min=0;F.my='all';F.tiers.clear();F.costs.clear
 /* popover */
 let openG=null;const pop=document.getElementById('pop'),bd=document.getElementById('bd');
 const mobile=()=>matchMedia('(max-width:760px)').matches;
-function fillPop(){if(openG==='sort'){pop.innerHTML=`<div class="ph"><b id="popT">Sort by</b></div><div class="opts" role="radiogroup" aria-labelledby="popT">${SORTS.map(([v,l])=>`<button type="button" class="opt" role="radio" aria-checked="${F.sort===v}" data-s="${v}"><span class="box rd" aria-hidden="true"></span><span class="ol">${esc(l)}</span></button>`).join('')}</div>`;
- pop.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{setSort(b.dataset.s);closePop()});return}
+function fillPop(){if(openG==='sort'){pop.innerHTML=`<div class="ph"><b id="popT">Sort by</b><button type="button" class="btn" id="revB" aria-pressed="${F.rev}">⇅ Reverse order</button></div><div class="opts" role="radiogroup" aria-labelledby="popT">${SORTS.map(([v,l])=>`<button type="button" class="opt" role="radio" aria-checked="${F.sort===v}" data-s="${v}"><span class="box rd" aria-hidden="true"></span><span class="ol">${esc(l)}</span></button>`).join('')}</div>`;
+ pop.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{setSort(b.dataset.s);closePop()});
+ document.getElementById('revB').onclick=()=>{F.rev=!F.rev;buildChips();render();closePop()};return}
  const g=GROUPS.find(x=>x.k===openG);if(!g)return;
  const cnt=v=>P.filter(p=>pass(p,g.k)&&g.test(p,g.type==='many'?new Set([v]):v)).length;
  const sel=v=>g.type==='many'?F[g.k].has(v):F[g.k]===v;
@@ -407,9 +412,27 @@ function startMap(){if(lite){const msg=document.getElementById('mapmsg');
 
 /* render */
 function hl(id,on){document.querySelectorAll(`[data-id="${id}"]`).forEach(e=>e.classList.toggle('hl',on))}
-function sorted(list){const k=F.sort;return list.slice().sort((a,b)=>
- k==='name'?a.name.localeCompare(b.name):k==='rating'?b.rating-a.rating||b.reviews-a.reviews:k==='reviews'?b.reviews-a.reviews:
- k==='critic'?b.critic-a.critic||b.score-a.score:k==='dist'&&me?dist(a)-dist(b):b.score-a.score||b.reviews-a.reviews)}
+const CATORD=['Fine dining','Mid-range','Casual','Cheap eats','Desserts & drinks'];
+const zn=p=>parseInt(String(p.zone).replace(/\D/g,''))||9;
+function openKey(p){const s=status(p);return !s.known?3:s.open?0:s.next!=null?1:2}
+const mineKey=p=>(mine(p.id,'wish')?0:2)+(mine(p.id,'been')?0:1);
+/* natural (first-tap) order for each column; ties fall back to score */
+function cmp(k,a,b){switch(k){
+ case 'name':return a.name.localeCompare(b.name);
+ case 'rating':return b.rating-a.rating||b.reviews-a.reviews;
+ case 'reviews':return b.reviews-a.reviews;
+ case 'critic':return b.critic-a.critic;
+ case 'rank':return a.rank-b.rank;
+ case 'src':return (a.src==='Saved'?0:1)-(b.src==='Saved'?0:1);
+ case 'cat':return CATORD.indexOf(a.cat)-CATORD.indexOf(b.cat);
+ case 'cost':return b.tier.length-a.tier.length;
+ case 'area':return a.area.localeCompare(b.area);
+ case 'zone':return zn(a)-zn(b);
+ case 'today':return openKey(a)-openKey(b);
+ case 'mine':return mineKey(a)-mineKey(b);
+ case 'dist':return me?dist(a)-dist(b):0;
+ default:return b.score-a.score||b.reviews-a.reviews}}
+function sorted(list){const k=F.sort,d=F.rev?-1:1;return list.slice().sort((a,b)=>cmp(k,a,b)*d||b.score-a.score||b.reviews-a.reviews)}
 function render(){
  const list=sorted(P.filter(pass));
  document.getElementById('count').textContent=`${list.length} of ${P.length}`;
@@ -427,7 +450,7 @@ function render(){
   <div class="meta">${tag(p)} Google ${p.rating.toFixed(1)} (${p.reviews.toLocaleString()}) · ${statusText(p)}</div></div>
   <div style="text-align:right"><div class="score" style="font-size:20px">${p.score.toFixed(1)}</div>${mineBtns(p)}</div></div>`).join('');
  document.getElementById('empty').hidden=list.length>0;
- lastList=list;renderFull(list);buildActive(list.length);updateQinfo(list.length);announce(list.length);writeHash();
+ lastList=list;if(typeof markHeads==='function')markHeads();renderFull(list);buildActive(list.length);updateQinfo(list.length);announce(list.length);writeHash();
  document.getElementById('lcount').textContent=list.length;
  const lb=document.getElementById('listbox');const key=list.map(p=>p.id).join(',');if(key!==render.key){lb.scrollTop=0;render.key=key}lb.classList.toggle('end',lb.scrollHeight<=lb.clientHeight+4);
  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.w,'wish')});
@@ -501,7 +524,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* controls */
 /* search: see predictive block */
-document.querySelectorAll('th[data-s]').forEach(th=>th.onclick=()=>setSort(th.dataset.s));
+document.querySelectorAll('th[data-s]').forEach(th=>{th.tabIndex=0;th.title='Sort by '+th.textContent+' (tap again to reverse)';
+ th.onclick=()=>setSort(th.dataset.s,true);th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSort(th.dataset.s,true)}}});
+const ASC=['name','area','rank','zone','cat','src','today','mine','dist'];
+function markHeads(){const asc=ASC.includes(F.sort)!==F.rev;document.querySelectorAll('th[data-s]').forEach(th=>{const on=th.dataset.s===F.sort;
+ th.classList.toggle('on',on);th.setAttribute('aria-sort',on?(asc?'ascending':'descending'):'none');th.dataset.dir=on?(asc?'▲':'▼'):''})}
 const nearBtn=document.getElementById('near');
 function locate(sortAfter){if(!navigator.geolocation){nearBtn.textContent='Location unavailable';return}
  nearBtn.textContent='Locating…';navigator.geolocation.getCurrentPosition(pos=>{me=[pos.coords.latitude,pos.coords.longitude];nearBtn.textContent='Near me';nearBtn.setAttribute('aria-pressed','true');
@@ -620,14 +647,14 @@ let booting=true;
 function writeHash(){if(booting)return;const s=new URLSearchParams();
  if(F.src!=='all')s.set('src',F.src);['tiers','costs','cgs','zones'].forEach(k=>{if(F[k].size)s.set(k,[...F[k]].join('~'))});
  if(F.min)s.set('min',F.min);if(F.my!=='all')s.set('my',F.my);if(F.open)s.set('open','1');if(F.area)s.set('area',F.area);if(F.q)s.set('q',F.q);
- if(F.sort!=='score'&&F.sort!=='dist')s.set('sort',F.sort);if(view!=='both')s.set('view',view);if(cur!=null)s.set('place',cur);
+ if(F.sort!=='score'&&F.sort!=='dist')s.set('sort',F.sort);if(F.rev)s.set('rev','1');if(view!=='both')s.set('view',view);if(cur!=null)s.set('place',cur);
  const h=s.toString();const url=location.pathname+location.search+(h?'#'+h:'');if(url!==location.pathname+location.search+location.hash)history.replaceState(null,'',url)}
 function readHash(){const s=new URLSearchParams(location.hash.slice(1));const ok=(g,v)=>GROUPS.find(x=>x.k===g).opts.some(o=>String(o[0])===String(v));
  if(s.get('src')&&ok('src',s.get('src')))F.src=s.get('src');
  ['tiers','costs','cgs','zones'].forEach(k=>{(s.get(k)||'').split('~').filter(Boolean).forEach(v=>{if(ok(k,v))F[k].add(v)})});
  const mn=+s.get('min');if(ok('min',mn))F.min=mn;if(s.get('my')&&ok('my',s.get('my')))F.my=s.get('my');
  if(s.get('open')==='1')F.open=true;if(s.get('area')&&AREAS.includes(s.get('area')))F.area=s.get('area');
- if(s.get('q')){F.q=s.get('q');qEl.value=F.q;syncQx()}if(SORTS.some(x=>x[0]===s.get('sort')))F.sort=s.get('sort');
+ if(s.get('q')){F.q=s.get('q');qEl.value=F.q;syncQx()}if(s.get('sort')in SLBL&&s.get('sort')!=='dist')F.sort=s.get('sort');if(s.get('rev')==='1')F.rev=true;
  if(['map','list'].includes(s.get('view')))setView(s.get('view'));return s.get('place')}
 const startPlace=readHash();
 buildChips();render();booting=false;
