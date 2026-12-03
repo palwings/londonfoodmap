@@ -1,7 +1,7 @@
 /* Peter's London Food Map: offline support.
    Page, data, map program and font are kept so the list works with no signal.
    Map tiles you have viewed are kept too (up to MAX_TILES, oldest dropped first). */
-const VERSION = '1051122dda';
+const VERSION = '485e152957';
 const CORE = 'lfm-core-' + VERSION;
 const TILES = 'lfm-tiles-v1';
 const MAX_TILES = 400;
