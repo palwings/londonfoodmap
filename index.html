@@ -53,6 +53,15 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.hl{background:color-mix(in srgb,
 .mine{display:inline-flex;gap:2px}
 .ic{border:0;background:none;cursor:pointer;font-size:17px;line-height:1;padding:6px;border-radius:8px;color:var(--muted)}
 .ic[aria-pressed=true]{color:var(--accent)}
+
+.lhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}
+.lhead b{color:var(--ink);font-size:15px}
+.listbox{position:relative;max-height:min(68vh,640px);overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);-webkit-overflow-scrolling:touch}
+.listbox table{overflow:visible;border-radius:0}
+.listbox td:not(.nm){white-space:nowrap}
+.listbox th{top:0;z-index:2;box-shadow:0 1px 0 var(--line)}
+.fade{position:sticky;bottom:0;height:28px;margin-top:-28px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--card))}
+.listbox.end .fade{display:none}
 .cards{display:none}
 .empty{padding:40px 10px;text-align:center;color:var(--muted)}
 /* detail sheet */
@@ -100,7 +109,12 @@ footer a{color:inherit}
 .marker-cluster span{line-height:30px}
 @media (max-width:760px){
  .view{display:flex}
- .list table{display:none}.cards{display:grid;gap:8px}
+ .list table{display:none}
+ .listbox{max-height:62vh;background:transparent;border:0}
+ .listbox .cards{padding:2px}
+ .fade{background:linear-gradient(to bottom,transparent,var(--bg))}
+ body.m-list .listbox{max-height:calc(100vh - 210px)}
+.cards{display:grid;gap:8px}
  .card{background:var(--card);border-radius:var(--r);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border:1px solid var(--line)}
  .card .meta{font-size:12.5px;color:var(--muted)}
  body.m-list #map,body.m-list .legend{display:none}
@@ -137,12 +151,15 @@ footer a{color:inherit}
  <div id="map" role="region" aria-label="Map of places"></div>
  <div class="legend" id="legend"></div>
  <section class="list">
+ <div class="lhead"><span><b id="lcount"></b> places · scroll the box for more</span><a href="#full" id="toFull" style="color:inherit">See full table ↓</a></div>
+ <div class="listbox" id="listbox">
   <table><thead><tr>
    <th class="num" data-s="score">#</th><th data-s="name">Restaurant</th><th>Source</th><th class="num" data-s="score">Score</th><th>Tier</th><th>Cost</th><th>Area</th><th>Zone</th><th class="num" data-s="rating">Google</th><th class="num" data-s="critic">Critic</th><th>Today</th><th>Mine</th>
   </tr></thead><tbody id="tb"></tbody></table>
   <div class="cards" id="cards"></div>
   <div class="empty" id="empty" hidden>No places match. Clear a filter or two.</div>
- </section>
+ <div class="fade"></div></div>
+</section>
 </main>
 <aside class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="dName"></aside>
 <section class="full" id="full">
@@ -265,6 +282,8 @@ function render(){
   <div style="text-align:right"><div class="score" style="font-size:20px">${p.score.toFixed(1)}</div>${mineBtns(p)}</div></div>`).join('');
  document.getElementById('empty').hidden=list.length>0;
  lastList=list;renderFull(list);
+ document.getElementById('lcount').textContent=list.length;
+ const lb=document.getElementById('listbox');const key=list.map(p=>p.id).join(',');if(key!==render.key){lb.scrollTop=0;render.key=key}lb.classList.toggle('end',lb.scrollHeight<=lb.clientHeight+4);
  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.w,'wish')});
  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.b,'been')});
  document.querySelectorAll('tr[data-id],.card[data-id]').forEach(r=>{const id=+r.dataset.id;r.onclick=()=>openSheet(id,true);
@@ -294,9 +313,14 @@ let lastList=P;
 document.getElementById('fullD').addEventListener('toggle',()=>renderFull(lastList));
 document.getElementById('fApply').onchange=()=>renderFull(lastList);
 
+
+const lbx=document.getElementById('listbox');lbx.addEventListener('scroll',()=>lbx.classList.toggle('end',lbx.scrollTop+lbx.clientHeight>=lbx.scrollHeight-4),{passive:true});
+document.getElementById('toFull').onclick=()=>{document.getElementById('fullD').open=true};
+function revealRow(id){const r=[...lbx.querySelectorAll(`[data-id="${id}"]`)].find(e=>e.offsetParent);if(!r)return;const top=r.offsetTop-(r.tagName==='TR'?40:4);if(top<lbx.scrollTop||top>lbx.scrollTop+lbx.clientHeight-60)lbx.scrollTo({top,behavior:'smooth'});document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));r.classList.add('hl')}
+
 /* detail */
 const sheet=document.getElementById('sheet');let cur=null;
-function openSheet(id,fly){const p=P[id];cur=id;const st=status(p);const today=nowLondon().d;const d=dist(p);
+function openSheet(id,fly){const p=P[id];cur=id;if(fly!=='refresh')revealRow(id);const st=status(p);const today=nowLondon().d;const d=dist(p);
  const g=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' '+p.addr)}&query_place_id=${encodeURIComponent(p.pid)}`;
  const dir=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.name+' '+p.addr)}&destination_place_id=${encodeURIComponent(p.pid)}`;
  const crowd=Math.max(0,Math.min(10,(p.adj-3.8)*10));
