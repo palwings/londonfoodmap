@@ -1,6 +1,6 @@
 # London Food Map
 
-87 London food places (38 saved, 49 new picks) on a filterable map, ranked by a crowd score (Bayesian-adjusted Google rating) plus a small critic bonus (Michelin, Time Out, The Infatuation, Harden's, Good Food Guide, SquareMeal).
+81 London food places (32 saved, 49 new picks) on a filterable map, ranked by a crowd score (Bayesian-adjusted Google rating) plus a small critic bonus (Michelin, Time Out, The Infatuation, Harden's, Good Food Guide, SquareMeal).
 
 Live site: https://palwings.github.io/londonfoodmap/
 
