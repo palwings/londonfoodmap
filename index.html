@@ -132,7 +132,7 @@ footer a{color:inherit}
  <p><b>How the score works.</b> Crowd score: Google rating adjusted for review count (a Bayesian average, prior 4.2 over 500 reviews), mapped so 3.8 scores 0 and 4.8 scores 10. Critic bonus: up to +1 for Michelin stars, Bib Gourmand, Time Out, The Infatuation, Harden's, Good Food Guide and SquareMeal recognition. Google ratings and review counts as of 3 Dec 2026; "What diners say" is a summary of public reviews, not quotes.</p>
  <p>Zones are TfL fare zones of the nearest station. ⚠ marks a saved place that some guides list as closed. Your visited and wishlist ticks are stored on this device only.</p>
  <p><a href="london-food-places.xlsx">Download the full table (Excel)</a> · <a href="london-food-places.csv">CSV</a> · <a href="https://claude.ai/artifact/3erxqhvYuygLQqqRb4id5y" rel="noopener">Original Sheet (owner only)</a></p>
- <p>Map data © OpenStreetMap contributors, tiles © CARTO.</p>
+ <p>Map data and tiles © OpenStreetMap contributors.</p>
 </footer>
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet.markercluster.js"></script>
@@ -204,7 +204,7 @@ const fmtD=d=>d==null?'':d<1?Math.round(d*1000)+' m':d.toFixed(1)+' km';
 
 /* map */
 const map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView([51.513,-0.13],13);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:38,spiderfyOnMaxZoom:true});map.addLayer(cluster);
 const markers={};
 P.forEach(p=>{const icon=L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,26],tooltipAnchor:[0,-24],

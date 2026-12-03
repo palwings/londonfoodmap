@@ -8,4 +8,4 @@ Live site: https://palwings.github.io/londonfoodmap/
 - `lib/` – Leaflet 1.9.4 and Leaflet.markercluster 1.5.3
 - `london-food-places.xlsx` / `.csv` – the full table
 
-Google ratings and review counts as of 3 Dec 2026. Map data © OpenStreetMap contributors, tiles © CARTO.
+Google ratings and review counts as of 3 Dec 2026. Map data and tiles © OpenStreetMap contributors.
